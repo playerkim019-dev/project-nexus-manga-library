@@ -18,15 +18,17 @@ This is a front-end prototype. The admin key is stored in browser storage and is
 
 GitHub Pages only serves static files. A production admin panel with real access control, shared accounts, reliable image storage, and chapter-reader integration needs a backend such as Supabase or Firebase with server-enforced authorization and object storage.
 
-## Supabase backend foundation
+## Shared Supabase backend
 
-The `supabase/schema.sql` file defines a shared Postgres catalog, chapter and page metadata, site settings, reader profiles, saved manga, reading progress, and a media bucket. Row Level Security policies permit public reads only for published manga/chapters and restrict writes to users whose profile has the `admin` role. The `supabase/config.example.js` file shows where the browser-safe project URL and publishable/anon key go; never publish a service-role or `sb_secret` key.
+The live site is connected to the Supabase project `nexus-manga-library` (`https://afuqyfquoxjrshikynze.supabase.co`). `index.html` reads published manga and homepage settings from Supabase; `admin.html` uses Supabase Auth and database-enforced administrator permissions to manage titles, chapters, covers, and chapter page files. Catalog and homepage changes are shared across visitors. The browser-safe publishable key is in `supabase/config.js`; never put a Supabase secret or service-role key in browser code.
 
-To provision the backend:
+The schema is in `supabase/schema.sql`. It was applied to the project. Row Level Security policies restrict edits and uploads to profiles with the `admin` role. Public pages can read published catalog records and media. Chapter images are uploaded to the `nexus-media` bucket and shown in the site reader.
 
-1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the Supabase SQL Editor.
-3. Create the first account using Supabase Auth, then promote it in SQL Editor by updating that account's row in `public.profiles` to `role = 'admin'`. Use the Auth user's UUID; never add an admin role from the public signup form.
-4. Copy `supabase/config.example.js` to `supabase/config.js` and fill in the project's URL and browser-safe publishable/anon key.
+### Set up the first administrator
 
-The existing `index.html` and `admin.html` are still using their local browser-storage prototype. They do not yet read or write these Supabase tables. The schema is a backend foundation, not a completed live integration; connect a frontend adapter and replace the prototype admin-key flow before relying on shared data. User profiles and file uploads must be exercised with RLS enabled before real use.
+1. In Supabase, open **Authentication → Users** and create a user for yourself.
+2. Copy that user's UUID from the Users table.
+3. In **SQL Editor**, run `update public.profiles set role = 'admin' where id = 'PASTE-USER-UUID-HERE';`.
+4. Open `https://rjayzadica23-source.github.io/project-nexus-manga-library/admin.html` and sign in with that Supabase account.
+
+Never promote users using a public signup form. Only the Supabase dashboard's SQL editor should be used for the initial administrator assignment. Uploaded chapter images are stored as public site media; upload only material you have permission to publish.
